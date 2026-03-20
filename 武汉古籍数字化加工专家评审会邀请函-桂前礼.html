@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>武汉古籍数字化加工专家评审会</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #1a1a1a;
+            --accent: #8b4513;
+            --gold: #c9a961;
+            --cream: #faf8f3;
+            --text: #333;
+            --text-light: #666;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+            background: #0d0d0d;
+        }
+        
+        .book {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(30px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 30px;
+            z-index: 0;
+        }
+        
+        .page.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+            z-index: 10;
+        }
+        
+        .page.prev {
+            transform: translateY(-30px);
+            opacity: 0;
+            z-index: 0;
+        }
+        
+        /* 封面页 */
+        .page-cover {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 50%, #1a1a1a 100%);
+        }
+        
+        .cover-pattern {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 0L100 50L50 100L0 50L50 0z' fill='none' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E");
+            background-size: 80px 80px;
+        }
+        
+        .cover-border {
+            position: absolute;
+            top: 20px; left: 20px; right: 20px; bottom: 20px;
+            border: 1px solid rgba(201, 169, 97, 0.3);
+            pointer-events: none;
+        }
+        
+        .cover-border::before {
+            content: '';
+            position: absolute;
+            top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px solid rgba(201, 169, 97, 0.15);
+        }
+        
+        .cover-content {
+            text-align: center;
+            color: #fff;
+            z-index: 1;
+            animation: fadeInUp 1.2s ease;
+        }
+        
+        .cover-badge {
+            display: inline-block;
+            padding: 8px 24px;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-size: 13px;
+            letter-spacing: 8px;
+            margin-bottom: 40px;
+            font-weight: 400;
+        }
+        
+        .cover-title {
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+        }
+        
+        .cover-subtitle {
+            font-size: 15px;
+            color: rgba(255,255,255,0.6);
+            letter-spacing: 6px;
+            margin-bottom: 60px;
+        }
+        
+        .cover-divider {
+            width: 60px;
+            height: 1px;
+            background: var(--gold);
+            margin: 0 auto 40px;
+        }
+        
+        .cover-honor {
+            font-size: 16px;
+            color: var(--gold);
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+        
+        .cover-name {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: 12px;
+            color: #fff;
+        }
+        
+        .cover-footer {
+            position: absolute;
+            bottom: 60px;
+            left: 0; right: 0;
+            text-align: center;
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+            letter-spacing: 2px;
+            animation: bounce 2s infinite;
+        }
+        
+        /* 内容页 */
+        .page-content, .page-agenda {
+            background: var(--cream);
+        }
+        
+        .content-wrapper, .agenda-list {
+            width: 100%;
+            max-width: 400px;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+            padding-bottom: 15px;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 2px;
+            background: var(--gold);
+        }
+        
+        .info-row {
+            display: flex;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(139, 69, 19, 0.1);
+            animation: slideInLeft 0.6s ease backwards;
+        }
+        
+        .info-label {
+            width: 60px;
+            color: var(--text-light);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        
+        .info-value {
+            flex: 1;
+            color: var(--text);
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .agenda-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 18px 0;
+            border-bottom: 1px solid rgba(139, 69, 19, 0.08);
+            animation: fadeInUp 0.6s ease backwards;
+        }
+        
+        .agenda-time {
+            width: 55px;
+            font-size: 14px;
+            color: var(--accent);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        
+        .agenda-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gold);
+            margin: 6px 15px 0;
+            flex-shrink: 0;
+        }
+        
+        .agenda-content {
+            flex: 1;
+        }
+        
+        .agenda-event {
+            font-size: 15px;
+            color: var(--text);
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .agenda-speaker {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+        
+        /* 尾页 */
+        .page-ending {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        }
+        
+        .ending-content {
+            text-align: center;
+            color: #fff;
+            z-index: 1;
+        }
+        
+        .ending-icon {
+            font-size: 48px;
+            margin-bottom: 30px;
+            opacity: 0.8;
+        }
+        
+        .ending-text {
+            font-size: 20px;
+            letter-spacing: 8px;
+            margin-bottom: 20px;
+            color: var(--gold);
+        }
+        
+        .ending-sub {
+            font-size: 14px;
+            color: rgba(255,255,255,0.5);
+            letter-spacing: 2px;
+            margin-bottom: 50px;
+        }
+        
+        .organizer-box {
+            padding: 20px 40px;
+            border: 1px solid rgba(201, 169, 97, 0.3);
+            margin-bottom: 30px;
+        }
+        
+        .organizer-label {
+            font-size: 12px;
+            color: rgba(255,255,255,0.4);
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+        
+        .organizer-name {
+            font-size: 18px;
+            color: #fff;
+            letter-spacing: 4px;
+        }
+        
+        .contact-line {
+            font-size: 13px;
+            color: rgba(255,255,255,0.5);
+            line-height: 2;
+        }
+        
+        .contact-line span {
+            display: inline-block;
+        }
+        
+        /* 导航 */
+        .nav-dots {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .nav-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nav-dot.active {
+            background: var(--gold);
+            transform: scale(1.3);
+        }
+        
+        .page-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+            letter-spacing: 2px;
+            z-index: 100;
+        }
+        
+        /* 动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        /* 装饰元素 */
+        .corner-decoration {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(201, 169, 97, 0.2);
+        }
+        
+        .corner-tl { top: 30px; left: 30px; border-right: none; border-bottom: none; }
+        .corner-tr { top: 30px; right: 30px; border-left: none; border-bottom: none; }
+        .corner-bl { bottom: 30px; left: 30px; border-right: none; border-top: none; }
+        .corner-br { bottom: 30px; right: 30px; border-left: none; border-top: none; }
+    </style>
+</head>
+<body>
+    <div class="book">
+        <!-- 封面 -->
+        <div class="page page-cover active" data-page="0">
+            <div class="cover-pattern"></div>
+            <div class="cover-border"></div>
+            <div class="corner-decoration corner-tl"></div>
+            <div class="corner-decoration corner-tr"></div>
+            <div class="corner-decoration corner-bl"></div>
+            <div class="corner-decoration corner-br"></div>
+            <div class="cover-content">
+                <div class="cover-badge">诚挚邀请</div>
+                <h1 class="cover-title">武汉古籍数字化加工专家评审会</h1>
+                <p class="cover-subtitle">传承千年文脉 · 数字焕新经典</p>
+                <div class="cover-divider"></div>
+                <div class="cover-honor">尊敬的</div>
+                <div class="cover-name">桂前礼 先生</div>
+            </div>
+            <div class="cover-footer">↓ 向上滑动查看更多</div>
+        </div>
+        
+        <!-- 会议信息 -->
+        <div class="page page-content" data-page="1">
+            <div class="corner-decoration corner-tl" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="corner-decoration corner-tr" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="corner-decoration corner-bl" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="corner-decoration corner-br" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="content-wrapper">
+                <div class="section-title">会议信息</div>
+                <div class="info-list"><div class="info-row" style="animation-delay: 0.1s"><div class="info-label">日期</div><div class="info-value">2024年12月28日（周六）</div></div><div class="info-row" style="animation-delay: 0.2s"><div class="info-label">时间</div><div class="info-value">09:00 - 12:00</div></div><div class="info-row" style="animation-delay: 0.3s"><div class="info-label">地点</div><div class="info-value">武汉市图书馆 · 古籍特藏部会议室</div></div><div class="info-row" style="animation-delay: 0.4s"><div class="info-label">主办</div><div class="info-value">武汉市社会科学院</div></div></div>
+            </div>
+        </div>
+        
+        <!-- 会议议程 -->
+        <div class="page page-agenda" data-page="2">
+            <div class="corner-decoration corner-tl" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="corner-decoration corner-tr" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="corner-decoration corner-bl" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="corner-decoration corner-br" style="border-color: rgba(139,69,19,0.15);"></div>
+            <div class="agenda-list">
+                <div class="section-title">会议议程</div>
+                <div class="agenda-item" style="animation-delay: 0.1s"><div class="agenda-time">09:00</div><div class="agenda-dot"></div><div class="agenda-content"><div class="agenda-event">专家签到</div></div></div><div class="agenda-item" style="animation-delay: 0.2s"><div class="agenda-time">09:30</div><div class="agenda-dot"></div><div class="agenda-content"><div class="agenda-event">开幕致辞</div><div class="agenda-speaker">武汉社科院院长</div></div></div><div class="agenda-item" style="animation-delay: 0.30000000000000004s"><div class="agenda-time">09:45</div><div class="agenda-dot"></div><div class="agenda-content"><div class="agenda-event">项目汇报：古籍数字化进展</div><div class="agenda-speaker">项目负责人</div></div></div><div class="agenda-item" style="animation-delay: 0.4s"><div class="agenda-time">10:30</div><div class="agenda-dot"></div><div class="agenda-content"><div class="agenda-event">专家评审环节</div><div class="agenda-speaker">特邀专家</div></div></div><div class="agenda-item" style="animation-delay: 0.5s"><div class="agenda-time">11:30</div><div class="agenda-dot"></div><div class="agenda-content"><div class="agenda-event">评审意见总结</div><div class="agenda-speaker">专家组组长</div></div></div>
+            </div>
+        </div>
+        
+        <!-- 尾页 -->
+        <div class="page page-ending" data-page="3">
+            <div class="cover-pattern"></div>
+            <div class="corner-decoration corner-tl"></div>
+            <div class="corner-decoration corner-tr"></div>
+            <div class="corner-decoration corner-bl"></div>
+            <div class="corner-decoration corner-br"></div>
+            <div class="ending-content">
+                <div class="ending-icon">&#9670;</div>
+                <div class="ending-text">诚挚期待您的莅临</div>
+                <div class="ending-sub">共襄盛举 &#183; 同谱华章</div>
+                <div class="organizer-box"><div class="organizer-label">主办单位</div><div class="organizer-name">武汉市社会科学院</div></div>
+                <div class="contact-line"><span>联系人：李老师</span>　|　<span>027-88886666</span>　|　<span>guji@whass.org</span></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导航点 -->
+    <div class="nav-dots">
+        <div class="nav-dot active" data-goto="0"></div>
+        <div class="nav-dot" data-goto="1"></div>
+        <div class="nav-dot" data-goto="2"></div>
+        <div class="nav-dot" data-goto="3"></div>
+    </div>
+    
+    <!-- 页码指示 -->
+    <div class="page-indicator"><span id="current">1</span> / 4</div>
+    
+    <script>
+        let currentPage = 0;
+        const totalPages = 4;
+        const pages = document.querySelectorAll('.page');
+        const dots = document.querySelectorAll('.nav-dot');
+        const currentIndicator = document.getElementById('current');
+        
+        function goToPage(page) {
+            if (page < 0 || page >= totalPages) return;
+            
+            pages.forEach((p, i) => {
+                p.classList.remove('active', 'prev');
+                if (i === page) {
+                    p.classList.add('active');
+                } else if (i < page) {
+                    p.classList.add('prev');
+                }
+            });
+            
+            dots.forEach((d, i) => {
+                d.classList.toggle('active', i === page);
+            });
+            
+            currentIndicator.textContent = page + 1;
+            currentPage = page;
+        }
+        
+        // 点击导航点
+        dots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                goToPage(parseInt(dot.dataset.goto));
+            });
+        });
+        
+        // 触摸滑动
+        let startY = 0;
+        let endY = 0;
+        
+        document.addEventListener('touchstart', e => {
+            startY = e.touches[0].clientY;
+        }, { passive: true });
+        
+        document.addEventListener('touchend', e => {
+            endY = e.changedTouches[0].clientY;
+            const diff = startY - endY;
+            
+            if (Math.abs(diff) > 50) {
+                if (diff > 0 && currentPage < totalPages - 1) {
+                    goToPage(currentPage + 1);
+                } else if (diff < 0 && currentPage > 0) {
+                    goToPage(currentPage - 1);
+                }
+            }
+        }, { passive: true });
+        
+        // 鼠标滚轮
+        let wheelTimeout;
+        document.addEventListener('wheel', e => {
+            clearTimeout(wheelTimeout);
+            wheelTimeout = setTimeout(() => {
+                if (e.deltaY > 0 && currentPage < totalPages - 1) {
+                    goToPage(currentPage + 1);
+                } else if (e.deltaY < 0 && currentPage > 0) {
+                    goToPage(currentPage - 1);
+                }
+            }, 50);
+        }, { passive: true });
+    </script>
+</body>
+</html>
